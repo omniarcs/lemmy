@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Lemmy’s CLI, chat and bridge now agree on Zod 4 tool definitions. Existing tools still accept the same inputs.
+
 ## [1.0.11] - 2025-07-16
 
 ### Fixed

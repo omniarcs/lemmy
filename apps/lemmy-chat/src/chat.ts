@@ -27,7 +27,7 @@ import {
 	type SlashCommand,
 	logger,
 } from "@mariozechner/lemmy-tui";
-import { CLIENT_CONFIG_SCHEMAS } from "@mariozechner/lemmy";
+import { CLIENT_CONFIG_SCHEMAS, getZodSchemaFields } from "@mariozechner/lemmy";
 import { getProviderConfig } from "./defaults.js";
 import { loadFileAttachment } from "./images.js";
 import chalk from "chalk";
@@ -127,43 +127,8 @@ type ProviderAskOptions = {
 	google: AskOptions<GoogleAskOptions>;
 };
 
-// Helper functions to extract schema information from Zod schemas
-function getSchemaFields(
-	schema: import("zod").ZodObject<any>,
-): Record<string, { type: string; description?: string; values?: string[] }> {
-	const fields: Record<string, { type: string; description?: string; values?: string[] }> = {};
-
-	if (schema && schema._def && schema._def.shape) {
-		for (const [key, fieldSchema] of Object.entries(schema._def.shape() as any)) {
-			const field = fieldSchema as import("zod").ZodTypeAny;
-			let type = "string";
-			let values: string[] | undefined;
-
-			if (field._def) {
-				// Handle coerced types
-				if (field._def.innerType) {
-					const innerType = field._def.innerType._def.typeName;
-					if (innerType === "ZodNumber") type = "number";
-					else if (innerType === "ZodBoolean") type = "boolean";
-				}
-				// Handle direct types
-				else if (field._def.typeName === "ZodNumber") type = "number";
-				else if (field._def.typeName === "ZodBoolean") type = "boolean";
-				else if (field._def.typeName === "ZodEnum") {
-					type = "enum";
-					values = field._def.values;
-				} else if (field._def.typeName === "ZodArray") type = "string[]";
-			}
-
-			fields[key] = { type, ...(values && { values }) };
-		}
-	}
-
-	return fields;
-}
-
-function hasSchemaField(schema: import("zod").ZodObject<any>, fieldName: string): boolean {
-	return schema && schema._def && schema._def.shape && fieldName in schema._def.shape();
+function hasSchemaField(schema: import("zod").ZodObject, fieldName: string): boolean {
+	return Object.hasOwn(schema.shape, fieldName);
 }
 
 function parseAskOptions<T extends Provider>(
@@ -297,7 +262,7 @@ export async function runTUIChat(
 		// Add provider-specific options from Zod schema
 		const providerZodSchema = CLIENT_CONFIG_SCHEMAS[currentProvider as keyof typeof CLIENT_CONFIG_SCHEMAS];
 		if (providerZodSchema) {
-			const providerFields = getSchemaFields(providerZodSchema);
+			const providerFields = getZodSchemaFields(providerZodSchema);
 			for (const [key, fieldInfo] of Object.entries(providerFields)) {
 				// Skip the model field as it's already set
 				if (key === "model") continue;
@@ -308,8 +273,8 @@ export async function runTUIChat(
 				// Add type/value hints to description
 				if (fieldInfo.type === "boolean") {
 					description += " (true/false)";
-				} else if (fieldInfo.type === "enum" && fieldInfo.values) {
-					description += ` (${fieldInfo.values.join("/")})`;
+				} else if (fieldInfo.type === "enum" && fieldInfo.enumValues) {
+					description += ` (${fieldInfo.enumValues.join("/")})`;
 				} else if (fieldInfo.type === "number") {
 					description += " (number)";
 				}
@@ -323,7 +288,7 @@ export async function runTUIChat(
 
 		// Add base options that apply to all providers
 		const baseZodSchema = CLIENT_CONFIG_SCHEMAS.base;
-		const baseFields = getSchemaFields(baseZodSchema);
+		const baseFields = getZodSchemaFields(baseZodSchema);
 		for (const [key, fieldInfo] of Object.entries(baseFields)) {
 			// Skip apiKey and baseURL as they're not typically changed at runtime
 			if (key === "apiKey" || key === "baseURL") continue;

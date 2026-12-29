@@ -108,12 +108,18 @@ export function jsonSchemaToZod(jsonSchema: JSONSchema): z.ZodSchema {
 	}
 }
 
+/** Tool arguments are objects; properties of those arguments may use any JSON Schema type. */
+export function toolInputSchema(jsonSchema: JSONSchema): z.ZodType<Record<string, unknown>> {
+	const schema = jsonSchemaToZod(jsonSchema);
+	return schema instanceof z.ZodObject ? schema : z.record(z.string(), z.unknown());
+}
+
 /**
  * Convert Anthropic Tool to lemmy ToolDefinition with Zod schema
  */
 export function convertAnthropicToolToLemmy(anthropicTool: Tool): ToolDefinition | null {
 	try {
-		const zodSchema = jsonSchemaToZod(anthropicTool.input_schema as JSONSchema);
+		const zodSchema = toolInputSchema(anthropicTool.input_schema as JSONSchema);
 
 		return {
 			name: anthropicTool.name,

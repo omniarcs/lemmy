@@ -429,9 +429,7 @@ try {
 
 - `@mariozechner/lemmy`: Core LLM client library
 - `@modelcontextprotocol/sdk`: MCP protocol implementation
-- `zod`: Schema validation
-- `zod-to-json-schema`: Schema conversion
-- `json-schema-to-zod`: Reverse schema conversion
+- `zod`: Schema validation. Lemmy core emits Draft-7 tool input schemas; the MCP adapter reads tool definitions into Zod.
 
 ## License
 

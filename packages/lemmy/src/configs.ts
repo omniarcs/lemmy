@@ -173,73 +173,39 @@ export type ProviderConfigMap = {
 // CLI parsing utilities using Zod schemas
 // =============================================================================
 
-function getZodSchemaFields(
-	schema: any,
-): Record<string, { type: string; isOptional: boolean; enumValues?: string[]; description?: string }> {
-	const fields: Record<string, { type: string; isOptional: boolean; enumValues?: string[]; description?: string }> =
-		{};
+export interface FieldMetadata {
+	type: "string" | "number" | "boolean" | "enum" | "string[]";
+	isOptional: boolean;
+	enumValues?: string[];
+	description?: string;
+}
 
-	if (schema && schema._def && schema._def.shape) {
-		for (const [key, fieldSchema] of Object.entries(schema._def.shape() as any)) {
-			const field: any = fieldSchema;
-			let type = "string";
-			let enumValues: string[] | undefined;
-			let isOptional = false;
-			let description: string | undefined;
-
-			// Check if field is optional
-			if (field._def.typeName === "ZodOptional") {
-				isOptional = true;
-				// Get the inner type
-				const innerField = field._def.innerType;
-				if (innerField._def) {
-					// Handle coerced types
-					if (innerField._def.innerType) {
-						const innerType = innerField._def.innerType._def.typeName;
-						if (innerType === "ZodNumber") type = "number";
-						else if (innerType === "ZodBoolean") type = "boolean";
-					}
-					// Handle direct types
-					else if (innerField._def.typeName === "ZodNumber") type = "number";
-					else if (innerField._def.typeName === "ZodBoolean") type = "boolean";
-					else if (innerField._def.typeName === "ZodEnum") {
-						type = "enum";
-						enumValues = innerField._def.values;
-					} else if (innerField._def.typeName === "ZodArray") type = "string[]";
-				}
-			} else {
-				// Handle non-optional fields
-				if (field._def) {
-					// Handle coerced types
-					if (field._def.innerType) {
-						const innerType = field._def.innerType._def.typeName;
-						if (innerType === "ZodNumber") type = "number";
-						else if (innerType === "ZodBoolean") type = "boolean";
-					}
-					// Handle direct types
-					else if (field._def.typeName === "ZodNumber") type = "number";
-					else if (field._def.typeName === "ZodBoolean") type = "boolean";
-					else if (field._def.typeName === "ZodEnum") {
-						type = "enum";
-						enumValues = field._def.values;
-					} else if (field._def.typeName === "ZodArray") type = "string[]";
-				}
-			}
-
-			// Extract description from JSDoc comments (if available)
-			if (field.description) {
-				description = field.description;
-			}
-
-			fields[key] = {
-				type,
-				isOptional,
-				...(enumValues && { enumValues }),
-				...(description && { description }),
-			};
-		}
+export function getZodSchemaFields(schema: z.ZodType): Record<string, FieldMetadata> {
+	if (!(schema instanceof z.ZodObject)) return {};
+	const fields: Record<string, FieldMetadata> = {};
+	for (const [key, field] of Object.entries(schema.shape)) {
+		if (!(field instanceof z.ZodType)) continue;
+		const isOptional = field instanceof z.ZodOptional;
+		const inner = isOptional ? field.unwrap() : field;
+		const type: FieldMetadata["type"] =
+			inner instanceof z.ZodNumber
+				? "number"
+				: inner instanceof z.ZodBoolean
+					? "boolean"
+					: inner instanceof z.ZodEnum
+						? "enum"
+						: inner instanceof z.ZodArray
+							? "string[]"
+							: "string";
+		fields[key] = {
+			type,
+			isOptional,
+			...(inner instanceof z.ZodEnum && {
+				enumValues: inner.options.filter((value): value is string => typeof value === "string"),
+			}),
+			...(field.description && { description: field.description }),
+		};
 	}
-
 	return fields;
 }
 

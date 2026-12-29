@@ -205,7 +205,7 @@ describe("Complex schema types", () => {
 					age: z.number(),
 				}),
 				preferences: z.array(z.string()),
-				metadata: z.record(z.unknown()).optional(),
+				metadata: z.record(z.string(), z.unknown()).optional(),
 			}),
 			execute: async (args) => {
 				return `User ${args.user.name} (${args.user.age}) likes: ${args.preferences.join(", ")}`;

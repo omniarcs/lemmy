@@ -1,6 +1,6 @@
 import { findModelData, type ModelData } from "./model-registry.js";
 import { validateAndExecute } from "./tools/index.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { convertZodSchema } from "./tools/zod-converter.js";
 import type {
 	Message,
 	TokenUsage,
@@ -222,10 +222,7 @@ export class Context {
 		const serializedTools: SerializedToolDefinition[] = [];
 
 		for (const tool of this.tools.values()) {
-			const jsonSchema = zodToJsonSchema(tool.schema, {
-				name: tool.name,
-				target: "jsonSchema7",
-			});
+			const jsonSchema = convertZodSchema(tool.schema, tool.name);
 
 			serializedTools.push({
 				name: tool.name,
@@ -267,10 +264,7 @@ export class Context {
 			}
 
 			// Validate that the tool's Zod schema matches the serialized JSON schema
-			const expectedJsonSchema = zodToJsonSchema(matchingTool.schema, {
-				name: matchingTool.name,
-				target: "jsonSchema7",
-			});
+			const expectedJsonSchema = convertZodSchema(matchingTool.schema, matchingTool.name);
 
 			// Deep comparison of the schemas (ignoring order and extra metadata)
 			if (!deepSchemaEquals(serializedTool.jsonSchema, expectedJsonSchema)) {
