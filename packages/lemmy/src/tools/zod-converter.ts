@@ -1,4 +1,4 @@
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 import type { ToolDefinition } from "../types.js";
 
 /**
@@ -6,8 +6,28 @@ import type { ToolDefinition } from "../types.js";
  * @param schema Zod schema to convert
  * @returns JSON Schema object
  */
-export function convertZodSchema(schema: import("zod").ZodSchema): Record<string, unknown> {
-	return zodToJsonSchema(schema) as Record<string, unknown>;
+export function convertZodSchema(schema: z.ZodType, name?: string): Record<string, unknown> {
+	const generated = z.toJSONSchema(schema, {
+		target: "draft-07",
+		io: "input",
+		unrepresentable: "any",
+		override: ({ zodSchema, jsonSchema }) => {
+			// Draft-7 tools forbid undeclared arguments, including on nested objects.
+			if (
+				zodSchema instanceof z.ZodObject &&
+				jsonSchema.type === "object" &&
+				jsonSchema.additionalProperties === undefined
+			) {
+				jsonSchema.additionalProperties = false;
+			}
+		},
+	});
+	if (!name) return generated;
+	// Stored contexts identify tools by their named Draft-7 definition.
+	const { $schema, definitions, ...definition } = generated;
+	const pointer = name.replaceAll("~", "~0").replaceAll("/", "~1");
+	const nested = typeof definitions === "object" && definitions !== null ? definitions : {};
+	return { $ref: `#/definitions/${pointer}`, definitions: { ...nested, [name]: definition }, $schema };
 }
 
 /**

@@ -19,7 +19,6 @@ export default defineConfig([
 			"zod",
 			"chalk",
 			"@modelcontextprotocol/sdk",
-			"zod-to-json-schema",
 		],
 		define: {
 			__PACKAGE_VERSION__: JSON.stringify(version),
@@ -39,7 +38,6 @@ export default defineConfig([
 			"zod",
 			"chalk",
 			"@modelcontextprotocol/sdk",
-			"zod-to-json-schema",
 		],
 		define: {
 			__PACKAGE_VERSION__: JSON.stringify(version),

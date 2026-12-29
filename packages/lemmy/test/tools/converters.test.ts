@@ -81,7 +81,7 @@ describe("zodToOpenAI", () => {
 					name: z.string(),
 					preferences: z.array(z.string()),
 				}),
-				options: z.record(z.unknown()).optional(),
+				options: z.record(z.string(), z.unknown()).optional(),
 			}),
 			execute: async () => "result",
 		});

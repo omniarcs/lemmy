@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
-import { jsonSchemaToZod } from "json-schema-to-zod";
+import { convertZodSchema } from "@mariozechner/lemmy";
 import type { SchemaConverter } from "../types.js";
 
 /**
@@ -9,13 +8,6 @@ import type { SchemaConverter } from "../types.js";
  */
 export function jsonSchemaToZodSchema(jsonSchema: Record<string, unknown>): z.ZodSchema {
 	try {
-		// Use json-schema-to-zod library for conversion
-		const zodSchemaString = jsonSchemaToZod(jsonSchema);
-
-		// For now, we'll create a permissive object schema
-		// In a full implementation, we'd eval the generated string
-		// or use a more sophisticated conversion approach
-
 		if (jsonSchema.type === "object") {
 			const properties = (jsonSchema.properties as Record<string, any>) || {};
 			const required = (jsonSchema.required as string[]) || [];
@@ -30,11 +22,11 @@ export function jsonSchemaToZodSchema(jsonSchema: Record<string, unknown>): z.Zo
 		}
 
 		// Fallback for non-object schemas
-		return z.record(z.unknown());
+		return z.record(z.string(), z.unknown());
 	} catch (error) {
 		console.warn("Failed to convert JSON Schema to Zod:", error);
 		// Fallback to permissive schema
-		return z.record(z.unknown());
+		return z.record(z.string(), z.unknown());
 	}
 }
 
@@ -43,7 +35,7 @@ export function jsonSchemaToZodSchema(jsonSchema: Record<string, unknown>): z.Zo
  */
 export function zodSchemaToJsonSchema(zodSchema: z.ZodSchema): Record<string, unknown> {
 	try {
-		return zodToJsonSchema(zodSchema) as Record<string, unknown>;
+		return convertZodSchema(zodSchema);
 	} catch (error) {
 		console.warn("Failed to convert Zod Schema to JSON Schema:", error);
 		return {
@@ -106,7 +98,7 @@ function convertJsonPropertyToZod(property: any, isRequired: boolean): z.ZodSche
 
 				schema = z.object(shape);
 			} else {
-				schema = z.record(z.unknown());
+				schema = z.record(z.string(), z.unknown());
 			}
 			break;
 

@@ -15,7 +15,7 @@ let todoList: Array<{
 /**
  * TodoRead tool for reading the todo list
  */
-export const todoReadTool: LemmyTool = defineTool({
+export const todoReadTool: LemmyTool = defineTool<Record<string, unknown>, unknown>({
 	name: "TodoRead",
 	description: `Use this tool to read the current to-do list for the session. This tool should be used proactively and frequently to ensure that you are aware of
 the status of the current task list. You should make use of this tool as often as possible, especially in the following situations:

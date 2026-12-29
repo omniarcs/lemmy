@@ -11,7 +11,7 @@ import {
 } from "./types.js";
 import { transformAnthropicToLemmy } from "./transforms/anthropic-to-lemmy.js";
 import { createAnthropicSSE } from "./transforms/lemmy-to-anthropic.js";
-import { jsonSchemaToZod } from "./transforms/tool-schemas.js";
+import { toolInputSchema } from "./transforms/tool-schemas.js";
 import type { MessageCreateParamsBase } from "@anthropic-ai/sdk/resources/messages/messages.js";
 import {
 	Context,
@@ -364,11 +364,11 @@ export class ClaudeBridgeInterceptor {
 		this.logger.log(`Logged request-response pair to ${this.requestsFile}`);
 	}
 
-	private safeJsonSchemaToZod(jsonSchema: JSONSchema): z.ZodSchema {
+	private safeJsonSchemaToZod(jsonSchema: JSONSchema): z.ZodType<Record<string, unknown>> {
 		try {
-			return jsonSchemaToZod(jsonSchema);
+			return toolInputSchema(jsonSchema);
 		} catch {
-			return z.any();
+			return z.record(z.string(), z.unknown());
 		}
 	}
 
